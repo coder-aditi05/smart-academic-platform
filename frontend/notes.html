@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Notes | Smart Academic Platform</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    body {
+      background: #1f2428;
+      color: #e6edf3;
+    }
+
+    .note-card {
+      background: #0d1117;
+      border-radius: 14px;
+      padding: 22px;
+      width: 280px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+
+    .note-card h6 {
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .note-meta {
+      font-size: 14px;
+      color: #9aa4af;
+      line-height: 1.6;
+    }
+
+    .note-btn {
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 14px;
+      color: #fff;
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .note-btn:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<!-- NAVBAR -->
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 sticky-top">
+  <div class="container-fluid">
+
+    <a class="navbar-brand fw-bold" href="dashboard.html">
+      Smart Academic Platform
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <ul class="navbar-nav mx-auto gap-3 align-items-center">
+        <li class="nav-item"><a class="nav-link" href="ai.html">AI Analyser</a></li>
+        <li class="nav-item"><a class="nav-link" href="dashboard.html">Branch</a></li>
+        <li class="nav-item"><a class="nav-link" href="team.html">Team</a></li>
+      </ul>
+
+      <div id="navAuthArea" class="d-flex gap-2">
+        <a href="index.html" class="btn btn-outline-light btn-sm">Login</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="flex-grow-1">
+  <div class="container py-5">
+
+    <h2 class="fw-bold text-center mb-4">Notes</h2>
+
+    <!-- LOADER -->
+    <div id="loader" class="text-center my-5">
+      <div class="spinner-border text-light"></div>
+      <p class="mt-2 text-secondary">Loading Notes...</p>
+    </div>
+
+    <!-- NOTES -->
+    <div id="contentContainer"
+         class="d-flex justify-content-center gap-4 flex-wrap d-none">
+    </div>
+
+  </div>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="bg-black text-secondary pt-4 pb-3 mt-auto border-top border-secondary">
+  <div class="container">
+    <div class="row gy-3">
+      <div class="col-md-6">
+        <h6 class="text-light fw-semibold">About</h6>
+        <p class="small mb-0">
+          Smart Academic Platform centralizes notes, PYQs, syllabus and academic
+          resources for college students.
+        </p>
+      </div>
+
+      <div class="col-md-6 text-md-end">
+        <h6 class="text-light fw-semibold">Team</h6>
+        <p class="small mb-0">
+          Built & maintained by<br>
+          <span class="text-light fw-semibold">InternVision</span>
+        </p>
+      </div>
+    </div>
+
+    <hr class="border-secondary my-3">
+
+    <div class="text-center small">
+      © 2025 Smart Academic Platform. All rights reserved.
+    </div>
+  </div>
+</footer>
+<!-- FIREBASE -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDuelRzCp8Siz4PQvpBvFm_jT6UCYMdu_w",
+    authDomain: "smart-academic-platform.firebaseapp.com",
+    projectId: "smart-academic-platform",
+    storageBucket: "smart-academic-platform.firebasestorage.app",
+    messagingSenderId: "663174481320",
+    appId: "1:663174481320:web:e11ae955eedb9d63bf099d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const p = new URLSearchParams(window.location.search);
+  const branch = p.get("branch");
+  const sem = p.get("sem");
+  const subject = p.get("subject");
+
+  const loader = document.getElementById("loader");
+  const container = document.getElementById("contentContainer");
+
+  const ref = collection(
+    db,
+    "branches", branch,
+    "semesters", sem,
+    "subjects", subject,
+    "resources", "notes",
+    "files"
+  );
+
+  const snap = await getDocs(ref);
+
+  loader.style.display = "none";
+  container.classList.remove("d-none");
+
+  if (snap.empty) {
+    container.innerHTML = `
+      <p class="text-secondary text-center">
+        No notes available. They will be added soon.
+      </p>`;
+  } else {
+    snap.forEach(doc => {
+      const x = doc.data();
+      container.innerHTML += `
+        <div class="note-card">
+          <h6>${x.title}</h6>
+          <div class="note-meta">
+            📅 Year: ${x.year || "—"}<br>
+            📘 Unit: ${x.unit || "All"}
+          </div>
+          <a href="${x.pdfUrl}" target="_blank">
+            <button class="note-btn">Explore</button>
+          </a>
+        </div>
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+  
+
+<body class="bg-dark text-light d-flex flex-column min-vh-100">
+
+
+
+<nav  class="navbar navbar-expand-lg navbar-dark bg-dark px-4 sticky-top">
+  <div class="container-fluid">
+
+    <!-- LEFT : BRAND -->
+    <a class="navbar-brand fw-bold" href="dashboard.html">
+      Smart Academic Platform
+    </a>
+
+    <!-- TOGGLER (mobile) -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- CENTER + RIGHT -->
+    <div class="collapse navbar-collapse" id="mainNavbar">
+
+      <!-- CENTER MENU -->
+      <ul class="navbar-nav mx-auto gap-3 align-items-center">
+        <li class="nav-item">
+          <a class="nav-link" href="ai.html">AI Analyser</a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="dashboard.html">Branch</a>
+        </li>
+
+        <li class="nav-item">
+    <a class="nav-link" href="team.html">Team</a>
+  </li>
+
+        <!-- SEARCH -->
+        <li class="nav-item">
+          <form class="d-flex">
+            <input
+              class="form-control form-control-sm bg-black text-light border-secondary"
+              type="search"
+              placeholder="Search subject"
+            />
+          </form>
+        </li>
+      </ul>
+
+      <!-- RIGHT : LOGIN / SIGNUP -->
+      <div id="navAuthArea" class="d-flex gap-2">
+        <a href="index.html" class="btn btn-outline-light btn-sm">
+          Login
+        </a>
+        <a href="index.html" class="btn btn-light btn-sm text-dark fw-semibold">
+          Sign up
+        </a>
+      </div>
+
+    </div>
+  </div>
+</nav>
+
+
+<main class="flex-grow-1">
+<!-- HERO -->
+<section class="container text-center py-5">
+  <img src="image/logointern.jpeg" class="logo" alt="logo">
+  <!-- <span class="badge bg-gradient mb-3 px-3 py-2">Academic Resource Hub</span> -->
+  <h1 class="display-5 fw-bold">Choose Your <span class="text-success">Branch</span></h1>
+  <p class="text-secondary mt-2">All resources in one professional platform</p>
+</section>
+
+<!-- BRANCHES -->
+<div class="container">
+  <div class="row g-4" id="branchSection"></div>
+</div>
+
+<hr class="container my-5 border-secondary">
+
+<!-- SEMESTERS -->
+<div class="container text-center">
+  <h3 class="mb-3">Select Semester</h3>
+  <div id="semesterSection" class="d-flex flex-wrap justify-content-center gap-3"></div>
+</div>
+
+<hr class="container my-5 border-secondary">
+
+<!-- SUBJECTS -->
+<div class="container">
+  <h3 class="mb-4 text-center">Subjects</h3>
+  <div class="row g-4" id="subjectSection"></div>
+</div>
+</main>
+
+<!-- FOOTER -->
+  <footer class="bg-black text-secondary pt-4 pb-3 mt-auto border-top border-secondary">
+    <div class="container">
+      <div class="row gy-3">
+
+        <!-- ABOUT -->
+        <div class="col-md-6">
+          <h6 class="text-light fw-semibold">About</h6>
+          <p class="small mb-0">
+            Smart Academic Platform is built to centralize notes, PYQs,
+            syllabus and academic resources for college students
+            in a clean and professional way.
+          </p>
+        </div>
+
+        <!-- TEAM -->
+        <div class="col-md-6 text-md-end">
+          <h6 class="text-light fw-semibold">Team</h6>
+          <p class="small mb-0">
+            Built & maintained by<br>
+            <span class="text-light fw-semibold">InternVision</span>
+          </p>
+        </div>
+
+      </div>
+
+      <hr class="border-secondary my-3">
+
+      <div class="text-center small">
+        © 2025 Smart Academic Platform. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+
+
+
+<script type="module">
+  // 🔥 Firebase imports
+ 
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs
+  } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDuelRzCp8Siz4PQvpBvFm_jT6UCYMdu_w",
+    authDomain: "smart-academic-platform.firebaseapp.com",
+    projectId: "smart-academic-platform",
+    storageBucket: "smart-academic-platform.firebasestorage.app",
+    messagingSenderId: "663174481320",
+    appId: "1:663174481320:web:e11ae955eedb9d63bf099d"
+  };
+
+   // 🔥 Init Firebase
+  
+  
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const navAuthArea = document.getElementById("navAuthArea");
+
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      navAuthArea.innerHTML = `
+        <div class="dropdown">
+          <button class="btn btn-outline-light btn-sm dropdown-toggle"
+                  data-bs-toggle="dropdown">
+            ${user.email}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li>
+              <button class="dropdown-item" id="logoutBtn">Logout</button>
+            </li>
+          </ul>
+        </div>
+      `;
+
+      document.getElementById("logoutBtn").onclick = () => {
+        signOut(auth).then(() => {
+          window.location.href = "index.html";
+        });
+      };
+    } else {
+      navAuthArea.innerHTML = `
+        <a href="index.html" class="btn btn-outline-light btn-sm">Login</a>
+      `;
+    }
+  });
+
+  const branchDiv = document.getElementById("branchSection");
+  const semDiv = document.getElementById("semesterSection");
+  const subjectDiv = document.getElementById("subjectSection");
+
+  // LOAD BRANCHES
+  async function loadBranches() {
+    branchDiv.innerHTML = "";
+    const snap = await getDocs(collection(db, "branches"));
+    snap.forEach(doc => {
+      const d = doc.data();
+      branchDiv.innerHTML += `
+        <button class="btn btn-outline-primary"
+          onclick="selectBranch('${doc.id}')">
+          ${d.name}
+        </button>
+      `;
+    });
+  }
+
+  // SELECT BRANCH → SHOW SEMESTERS
+  window.selectBranch = function(branchId) {
+    subjectDiv.innerHTML = "";
+    semDiv.innerHTML = `
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem3')">SEM III</button>
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem4')">SEM IV</button>
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem5')">SEM V</button>
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem6')">SEM VI</button>
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem7')">SEM VII</button>
+      <button class="btn btn-outline-secondary" onclick="selectSemester('${branchId}','sem8')">SEM VIII</button>
+    `;
+  };
+
+  // LOAD SUBJECTS
+  window.selectSemester = async function(branchId, semId) {
+    subjectDiv.innerHTML = "";
+    const snap = await getDocs(
+      collection(db, "branches", branchId, "semesters", semId, "subjects")
+    );
+
+    if (snap.empty) {
+      subjectDiv.innerHTML = `
+        <div class="text-secondary mt-3">
+          No subjects available for this semester.
+        </div>
+      `;
+      return;
+    }
+
+    snap.forEach(doc => {
+      const d = doc.data();
+      subjectDiv.innerHTML += `
+        <div class="card p-3 mb-3 subject-card">
+          <div>
+            <div class="fw-semibold">${d.name}</div>
+            <div class="text-muted small">${d.code}</div>
+          </div>
+          <button class="btn btn-primary"
+            onclick="openSubject('${branchId}','${semId}','${doc.id}')">
+            Open
+          </button>
+        </div>
+      `;
+    });
+  };
+
+  // OPEN SUBJECT PAGE
+  window.openSubject = function(branchId, semId, subjectId) {
+    window.location.href =
+      `subject.html?branch=${branchId}&sem=${semId}&subject=${subjectId}`;
+  };
+
+  loadBranches();
+</script>
+
+</body>
+
+</html>

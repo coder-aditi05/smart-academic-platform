@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Academic Chatbot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-dark text-light d-flex flex-column min-vh-100">
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="dashboard.html">
+      Smart Academic Platform
+    </a>
+
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav mx-auto">
+        <li class="nav-item">
+          <a class="nav-link active" href="ai.html">AI Analyser</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="dashboard.html">Branch</a>
+        </li>
+
+        <li class="nav-item">
+    <a class="nav-link" href="team.html">Team</a>
+  </li>
+      </ul>
+      <div id="navAuthArea"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- CHATBOT -->
+<section class="container my-5">
+
+  <h3 class="fw-bold text-center mb-4">
+    AI Academic Chatbot
+  </h3>
+
+  <div id="chatBox"
+       class="border border-secondary rounded p-3 mb-3"
+       style="height:380px; overflow-y:auto; background:#0d1117;">
+  </div>
+
+  <div class="input-group">
+    <input id="chatInput"
+           class="form-control bg-dark text-light border-secondary"
+           placeholder="Type subject name..."
+           onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+  </div>
+
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-black text-secondary pt-3 pb-2 mt-auto border-top border-secondary text-center">
+  © 2025 Smart Academic Platform
+</footer>
+
+<!-- 🔐 FIREBASE (MODULE SCRIPT) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    collection,
+    getDocs
+  } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDuelRzCp8Siz4PQvpBvFm_jT6UCYMdu_w",
+    authDomain: "smart-academic-platform.firebaseapp.com",
+    projectId: "smart-academic-platform"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // 🔐 Login protect
+  onAuthStateChanged(auth, user => {
+    if (!user) location.href = "index.html";
+  });
+
+  // 🔗 URL params (from dashboard → subject)
+  const params = new URLSearchParams(window.location.search);
+  window.branch = params.get("branch");
+  window.sem = params.get("sem");
+  window.subjectFromURL = params.get("subject");
+</script>
+
+<!-- 🤖 CHATBOT LOGIC (NORMAL SCRIPT) -->
+<script>
+let step = 1;
+let subject = "";
+let combinedData = "";
+const chatBox = document.getElementById("chatBox");
+
+function addMessage(text, sender="bot") {
+  const div = document.createElement("div");
+  div.className = sender==="user" ? "text-end mb-2" : "text-start mb-2";
+  div.innerHTML = `
+    <span class="d-inline-block px-3 py-2 rounded
+      ${sender==="user" ? "bg-primary text-light" : "bg-dark text-secondary border border-secondary"}">
+      ${text}
+    </span>`;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+addMessage("👋 Enter subject name to start AI analysis.");
+
+window.sendMessage = async function () {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  // STEP 1: SUBJECT
+  if (step === 1) {
+    subject = text;
+    step = 2;
+
+    addMessage("📚 Fetching syllabus, notes & PYQs from database...");
+
+    // 🔥 AUTO FETCH FROM FIRESTORE
+    combinedData = await fetchSubjectData();
+    addMessage("⏳ Analyzing with AI...");
+
+    const res = await fetch("http://localhost:3000/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        subject,
+        syllabus: combinedData || `Analyze subject "${subject}" for exams`
+      })
+    });
+
+    const data = await res.json();
+
+    addMessage(`<b>📘 AI Analysis</b><br><br>${data.analysis.replaceAll("\n","<br>")}`);
+    addMessage("🔁 Type another subject to analyze again.");
+
+    step = 1;
+  }
+};
+
+// 🔥 FETCH DATA FROM FIRESTORE
+async function fetchSubjectData() {
+  if (!window.branch || !window.sem || !window.subjectFromURL) return "";
+
+  let text = "";
+
+  // SYLLABUS
+  const sRef = window.firebaseDB
+    ? null
+    : null;
+
+  try {
+    const syllabusSnap = await firebase.firestore()
+      .doc(`branches/${branch}/semesters/${sem}/subjects/${subjectFromURL}/resources/syllabus`)
+      .get();
+
+    if (syllabusSnap.exists) {
+      text += "SYLLABUS:\n" + syllabusSnap.data().pdfUrl + "\n\n";
+    }
+  } catch {}
+
+  return text;
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
